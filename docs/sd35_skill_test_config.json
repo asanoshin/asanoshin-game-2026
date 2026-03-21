@@ -1,0 +1,13 @@
+{
+  "prompt": "a simple red circle on white background",
+  "negative_prompt": "",
+  "width": 1024,
+  "height": 1024,
+  "steps": 8,
+  "cfg_weight": 4.5,
+  "seed": 1673826451,
+  "model": "argmaxinc/mlx-stable-diffusion-3.5-large",
+  "use_t5": true,
+  "generation_time_seconds": 46.4,
+  "timestamp": "2026-03-21T07:39:54.810528"
+}
