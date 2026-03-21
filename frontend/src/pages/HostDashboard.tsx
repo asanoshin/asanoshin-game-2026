@@ -60,16 +60,16 @@ const GAME_STATUSES = [
 ]
 
 const SCHEDULE = [
-  { name: '小天使小主人', start: '18:40', end: '19:00', status: 'secret_santa' },
-  { name: '抽獎 1', start: '19:00', end: '19:10', status: null },
-  { name: '畫圖接龍', start: '19:10', end: '19:30', status: 'drawing_relay' },
-  { name: '抽獎 2', start: '19:30', end: '19:40', status: null },
-  { name: '團隊答題', start: '19:40', end: '19:55', status: 'quiz_active' },
-  { name: '我的老天鵝', start: '19:55', end: '20:15', status: 'oh_my_goose' },
-  { name: '抽獎 3', start: '20:15', end: '20:25', status: null },
-  { name: '猜猜我是誰', start: '20:25', end: '20:45', status: 'guess_who' },
-  { name: '頒獎', start: '20:45', end: '20:55', status: 'awards' },
-  { name: '抽獎 4', start: '20:55', end: '21:05', status: null },
+  { name: '小天使小主人', start: '18:40', end: '19:00', status: 'secret_santa', music: null },
+  { name: '抽獎 1', start: '19:00', end: '19:10', status: null, music: null },
+  { name: '畫圖接龍', start: '19:10', end: '19:30', status: 'drawing_relay', music: 'Sorry – Justin Bieber' },
+  { name: '抽獎 2', start: '19:30', end: '19:40', status: null, music: null },
+  { name: '團隊答題', start: '19:40', end: '19:55', status: 'quiz_active', music: null },
+  { name: '我的老天鵝', start: '19:55', end: '20:15', status: 'oh_my_goose', music: '搞笑音樂' },
+  { name: '抽獎 3', start: '20:15', end: '20:25', status: null, music: null },
+  { name: '猜猜我是誰', start: '20:25', end: '20:45', status: 'guess_who', music: 'Bang Bang – Jessie J / Ariana Grande' },
+  { name: '頒獎', start: '20:45', end: '20:55', status: 'awards', music: null },
+  { name: '抽獎 4', start: '20:55', end: '21:05', status: null, music: null },
 ]
 
 function parseTime(t: string): number {
@@ -438,6 +438,7 @@ function SchedulePanel({ gameState, onSetStatus }: { gameState: { current_questi
               </div>
               <div className="flex-1 font-medium text-sm" style={{ color: isCurrent ? '#3D3229' : isPast ? '#A0917B' : '#3D3229' }}>
                 {item.name}
+                {item.music && <span className="ml-2 text-xs" style={{ color: '#A0917B' }}>🎵 {item.music}</span>}
                 {isCurrent && <span className="ml-2 text-xs" style={{ color: isWarning ? '#D4725C' : '#C4A24E' }}>● 進行中</span>}
                 {isWarning && <span className="ml-1 text-xs font-bold" style={{ color: '#D4725C' }}>⚠ 即將結束</span>}
               </div>
