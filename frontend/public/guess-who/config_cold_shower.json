@@ -1,0 +1,6 @@
+{
+  "model": "gemini-3-pro-image-preview",
+  "prompt": "A cute minimalist cartoon illustration: a person in a shower shivering with cold water, icicles forming, their face showing extreme shock and cold. Steam turning to snowflakes. Simple line art style, warm beige background #F7F3EE, soft warm colors, cute and humorous, no text, no words, no letters.",
+  "output_type": "image",
+  "output_file": "frontend/public/guess-who/cold_shower.png"
+}

@@ -1,0 +1,6 @@
+{
+  "model": "gemini-3-pro-image-preview",
+  "prompt": "A cute minimalist cartoon illustration: a person looking at their phone with a shocked embarrassed face, realizing they sent a private message to the wrong person. Chat bubbles flying everywhere. Simple line art style, warm beige background #F7F3EE, soft warm colors, cute and humorous, no text, no words, no letters.",
+  "output_type": "image",
+  "output_file": "frontend/public/guess-who/wrong_message.png"
+}
