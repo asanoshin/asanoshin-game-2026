@@ -5,6 +5,7 @@ import PlayerQuiz from './pages/PlayerQuiz'
 import HostDashboard from './pages/HostDashboard'
 import Scoreboard from './pages/Scoreboard'
 import ResultsPage from './pages/ResultsPage'
+import GuessWhoDraw from './pages/GuessWhoDraw'
 
 function App() {
   return (
@@ -16,6 +17,7 @@ function App() {
         <Route path="/host" element={<HostDashboard />} />
         <Route path="/scoreboard" element={<Scoreboard />} />
         <Route path="/results" element={<ResultsPage />} />
+        <Route path="/guess-who" element={<GuessWhoDraw />} />
       </Routes>
     </BrowserRouter>
   )

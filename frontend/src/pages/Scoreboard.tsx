@@ -205,22 +205,9 @@ export default function Scoreboard() {
   )
 }
 
-const WAITING_SCHEDULE = [
-  { name: '小天使小主人', time: '6:40 - 7:00', star: true },
-  { name: '抽獎 1', time: '7:00 - 7:10', star: false },
-  { name: '畫圖接龍', time: '7:10 - 7:30', star: true },
-  { name: '抽獎 2', time: '7:30 - 7:40', star: false },
-  { name: '團隊答題', time: '7:40 - 7:55', star: true },
-  { name: '我的老天鵝', time: '7:55 - 8:15', star: true },
-  { name: '抽獎 3', time: '8:15 - 8:25', star: false },
-  { name: '猜猜我是誰', time: '8:25 - 8:45', star: true },
-  { name: '頒獎', time: '8:45 - 8:55', star: false },
-  { name: '抽獎 4', time: '8:55 - 9:05', star: false },
-]
-
 function WaitingContent({ teams }: { teams: Team[] }) {
   return (
-    <div className="text-center w-full max-w-5xl">
+    <div className="text-center w-full max-w-4xl">
       <div className="text-3xl mb-3" style={{ opacity: 0.4 }}>🌿 🍵 🌿</div>
       <motion.h2
         className="text-5xl font-bold mb-2"
@@ -232,7 +219,7 @@ function WaitingContent({ teams }: { teams: Team[] }) {
         晨安晨心 2026 春酒
       </motion.h2>
       <motion.p
-        className="text-xl mb-8"
+        className="text-xl mb-10"
         style={{ color: '#A0917B' }}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -241,58 +228,36 @@ function WaitingContent({ teams }: { teams: Team[] }) {
         即將開始，請各組就位
       </motion.p>
 
-      <div className="flex gap-6">
-        {/* Left: Teams */}
-        <div className="flex-1 grid grid-cols-2 gap-4">
-          {teams.map((team, idx) => {
-            const teamColor = TEAM_COLORS[team.id]?.color || '#3D3229'
-            const members = (team as Team & { quiz_members?: { name: string; role: string }[] }).quiz_members || []
-            return (
-              <motion.div
-                key={team.id}
-                className="rounded-2xl p-5 text-left"
-                style={{ backgroundColor: '#FFFFFF', border: `2px solid #E8E0D4` }}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.5 + idx * 0.15, duration: 0.4 }}
-              >
-                <div className="flex items-center gap-2 mb-3">
-                  <div className="w-3 h-3 rounded-full" style={{ backgroundColor: teamColor }} />
-                  <span className="text-xl font-bold" style={{ color: teamColor }}>{team.name}</span>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {members.map((m) => (
-                    <span key={m.name} className="text-base" style={{ color: '#3D3229' }}>
-                      {m.name}
-                      <span className="text-xs ml-1 px-1.5 py-0.5 rounded" style={{ backgroundColor: '#F2EDE6', color: '#A0917B' }}>
-                        {m.role?.replace('人員', '')}
-                      </span>
-                    </span>
-                  ))}
-                </div>
-              </motion.div>
-            )
-          })}
-        </div>
-
-        {/* Right: Schedule */}
-        <motion.div
-          className="rounded-2xl p-5 text-left flex-shrink-0"
-          style={{ backgroundColor: '#FFFFFF', border: '2px solid #E8E0D4', width: '280px' }}
-          initial={{ opacity: 0, x: 20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 0.8, duration: 0.4 }}
-        >
-          <div className="text-lg font-bold mb-4" style={{ color: '#3D3229' }}>活動流程</div>
-          <div className="flex flex-col gap-1.5">
-            {WAITING_SCHEDULE.map((item, i) => (
-              <div key={i} className="flex items-center gap-2 text-sm" style={{ color: item.star ? '#3D3229' : '#A0917B' }}>
-                <span className="w-20 flex-shrink-0 font-mono text-xs" style={{ color: '#A0917B' }}>{item.time.split(' - ')[0]}</span>
-                <span className={item.star ? 'font-medium' : ''}>{item.star ? '★ ' : ''}{item.name}</span>
+      <div className="grid grid-cols-2 gap-5">
+        {teams.map((team, idx) => {
+          const teamColor = TEAM_COLORS[team.id]?.color || '#3D3229'
+          const members = (team as Team & { quiz_members?: { name: string; role: string }[] }).quiz_members || []
+          return (
+            <motion.div
+              key={team.id}
+              className="rounded-2xl p-6 text-left"
+              style={{ backgroundColor: '#FFFFFF', border: `2px solid #E8E0D4` }}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.5 + idx * 0.15, duration: 0.4 }}
+            >
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-3.5 h-3.5 rounded-full" style={{ backgroundColor: teamColor }} />
+                <span className="text-2xl font-bold" style={{ color: teamColor }}>{team.name}</span>
               </div>
-            ))}
-          </div>
-        </motion.div>
+              <div className="flex flex-wrap gap-2">
+                {members.map((m) => (
+                  <span key={m.name} className="text-lg flex items-center gap-1.5" style={{ color: '#3D3229' }}>
+                    {m.name}
+                    <span className="text-xs px-2 py-0.5 rounded" style={{ backgroundColor: '#F2EDE6', color: '#A0917B' }}>
+                      {m.role?.replace('人員', '')}
+                    </span>
+                  </span>
+                ))}
+              </div>
+            </motion.div>
+          )
+        })}
       </div>
     </div>
   )
