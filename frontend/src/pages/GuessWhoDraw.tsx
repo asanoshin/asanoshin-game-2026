@@ -22,7 +22,8 @@ const SCENARIOS = [
   { key: 'ghost_curtain', label: '以為有鬼，其實是窗簾在飄', image: '/guess-who/ghost_curtain.png' },
 ]
 
-const PEOPLE = [
+// 實際會被抽到的人選
+const DRAW_CANDIDATES = [
   { name: '周庭妤', teamId: 1 },
   { name: '黃靖淳', teamId: 1 },
   { name: '黃育庭', teamId: 2 },
@@ -61,7 +62,14 @@ export default function GuessWhoDraw() {
 
   const getAvailablePeople = (teamId: number) => {
     const usedPeople = draws.map((d) => d.person)
-    return PEOPLE.filter((p) => p.teamId !== teamId && !usedPeople.includes(p.name))
+    return DRAW_CANDIDATES.filter((p) => p.teamId !== teamId && !usedPeople.includes(p.name))
+  }
+
+  // 滾動動畫用：所有成員（排除自己那組）
+  const getRollingPeople = (teamId: number) => {
+    return teams.flatMap((t) =>
+      t.id !== teamId ? t.quiz_members.map((m) => m.name) : []
+    )
   }
 
   const hasDrawn = (teamId: number) => draws.some((d) => d.team_id === teamId)

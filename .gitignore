@@ -4,3 +4,6 @@ dist/
 __pycache__/
 *.pyc
 .vite/
+*.docx
+.env_gemini
+~$*
