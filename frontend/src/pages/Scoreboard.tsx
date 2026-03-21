@@ -182,7 +182,7 @@ export default function Scoreboard() {
             {status === 'quiz_active' && <QuizActiveContent />}
             {status === 'quiz_revealing' && <QuizRevealContent question={currentQuestion} answers={currentAnswers} teams={teams} />}
             {status === 'oh_my_goose' && <GameCard title="我的老天鵝" rules={['分組對抗，一次兩組 PK', '每組派 4 人，一個人套中 3 個鵝就換下一個', '比哪一組最快全部完成！']} scoring="勝者得 5 分 / 敗者得 2 分" />}
-            {status === 'guess_who' && <GameCard title="猜猜我是誰" rules={['每組輪流上台表演，其他三組猜是誰', '共三輪，每輪公布答案與即時分數', '猜對得 3 分（每隊最多猜 3 次，最高 9 分）', '若全部猜對，則表演組扣 2 分']} scoring="猜對 3 分 / 全猜對則表演組 -2 分" />}
+            {status === 'guess_who' && <GuessWhoContent />}
             {status === 'awards' && <AwardsContent teams={teams} getTotal={getTotal} />}
           </motion.div>
         </AnimatePresence>
@@ -436,5 +436,52 @@ function AwardsContent({ teams, getTotal }: { teams: Team[]; getTotal: (teamId: 
         )
       })}
     </div>
+  )
+}
+
+function GuessWhoContent() {
+  return (
+    <motion.div
+      className="rounded-2xl p-10 text-center max-w-xl w-full"
+      style={{ backgroundColor: '#FFFFFF', border: '2px solid #E8E0D4' }}
+      initial={{ opacity: 0, scale: 0.95 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={{ duration: 0.4 }}
+    >
+      <h2 className="text-4xl font-bold mb-6" style={{ color: '#3D3229' }}>
+        猜猜我是誰
+      </h2>
+      <div className="flex flex-col gap-2 mb-6">
+        {['每組輪流上台表演，其他三組猜是誰', '共三輪，每輪公布答案與即時分數', '猜對得 3 分（每隊最多猜 3 次，最高 9 分）', '若全部猜對，則表演組扣 2 分'].map((rule, i) => (
+          <motion.div
+            key={i}
+            className="flex items-start gap-3 text-left px-4"
+            initial={{ opacity: 0, x: -10 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.3 + i * 0.15, duration: 0.3 }}
+          >
+            <span className="text-lg font-bold flex-shrink-0" style={{ color: '#C4A24E' }}>{i + 1}.</span>
+            <span className="text-lg leading-relaxed" style={{ color: '#3D3229' }}>{rule}</span>
+          </motion.div>
+        ))}
+      </div>
+      <div
+        className="inline-block px-5 py-2.5 rounded-full text-base font-semibold mb-6"
+        style={{ backgroundColor: '#F7F3EE', color: '#C4A24E', border: '1px solid #E8E0D4' }}
+      >
+        猜對 3 分 / 全猜對則表演組 -2 分
+      </div>
+      <motion.div
+        className="flex flex-col items-center"
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.8, duration: 0.5 }}
+      >
+        <img src="/guess-who/qrcode.svg" alt="掃碼抽籤" style={{ width: '140px', height: '140px' }} />
+        <p className="text-sm mt-2" style={{ color: '#A0917B' }}>
+          掃碼進入抽籤
+        </p>
+      </motion.div>
+    </motion.div>
   )
 }
