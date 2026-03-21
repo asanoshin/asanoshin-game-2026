@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef, useCallback } from 'react'
 import { api } from '../lib/api'
 import { useGameState } from '../hooks/useGameState'
 import { useAnswers, type Answer } from '../hooks/useAnswers'
@@ -87,7 +87,7 @@ function useNow() {
 }
 
 export default function HostDashboard() {
-  const [tab, setTab] = useState<'schedule' | 'scores' | 'quiz'>('schedule')
+  const [tab, setTab] = useState<'schedule' | 'scores' | 'drawing' | 'quiz'>('schedule')
   const [teams, setTeams] = useState<Team[]>([])
   const [questions, setQuestions] = useState<Question[]>([])
   const [scores, setScores] = useState<Record<number, Record<string, number>>>({})
@@ -182,10 +182,10 @@ export default function HostDashboard() {
 
         {/* Tabs */}
         <div className="flex gap-2 mb-6">
-          {([['schedule', '流程表'], ['scores', '活動積分'], ['quiz', '團隊答題']] as const).map(([t, label]) => (
+          {([['schedule', '流程表'], ['scores', '活動積分'], ['drawing', '畫圖接龍'], ['quiz', '團隊答題']] as const).map(([t, label]) => (
             <button
               key={t}
-              onClick={() => setTab(t as 'schedule' | 'scores' | 'quiz')}
+              onClick={() => setTab(t as 'schedule' | 'scores' | 'drawing' | 'quiz')}
               className="px-4 py-2 rounded-lg font-medium text-sm transition-colors"
               style={{
                 backgroundColor: tab === t ? '#3D3229' : '#FFFFFF',
@@ -200,6 +200,9 @@ export default function HostDashboard() {
 
         {/* Tab 0: Schedule */}
         {tab === 'schedule' && <SchedulePanel gameState={gameState} onSetStatus={handleSetStatus} />}
+
+        {/* Tab: Drawing Relay */}
+        {tab === 'drawing' && <DrawingRelayPanel />}
 
         {/* Tab 1: Event Scores */}
         {tab === 'scores' && (
@@ -488,6 +491,139 @@ function SchedulePanel({ gameState, onSetStatus }: { gameState: { current_questi
         })}
       </div>
       <style>{`@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }`}</style>
+    </div>
+  )
+}
+
+const DRAWING_ROUNDS = [
+  { label: 'A 輪', topics: ['豆花', '義大利麵'], time: 40 },
+  { label: 'B 輪', topics: ['保全設定', '清點疫苗'], time: 40 },
+  { label: 'A 輪', topics: ['雞飛狗跳', '胸有成竹'], time: 60 },
+]
+
+function DrawingRelayPanel() {
+  const [activeRound, setActiveRound] = useState(0)
+  const [showTopics, setShowTopics] = useState(false)
+  const [timer, setTimer] = useState(0)
+  const [running, setRunning] = useState(false)
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
+
+  const stopTimer = useCallback(() => {
+    if (intervalRef.current) clearInterval(intervalRef.current)
+    intervalRef.current = null
+    setRunning(false)
+  }, [])
+
+  const startTimer = useCallback(() => {
+    stopTimer()
+    const seconds = DRAWING_ROUNDS[activeRound].time
+    setTimer(seconds)
+    setRunning(true)
+    intervalRef.current = setInterval(() => {
+      setTimer((prev) => {
+        if (prev <= 1) { stopTimer(); return 0 }
+        return prev - 1
+      })
+    }, 1000)
+  }, [activeRound, stopTimer])
+
+  useEffect(() => () => { if (intervalRef.current) clearInterval(intervalRef.current) }, [])
+
+  const round = DRAWING_ROUNDS[activeRound]
+  const timerColor = timer <= 5 && running ? '#D4725C' : timer <= 10 && running ? '#C4A24E' : '#3D3229'
+
+  return (
+    <div className="flex flex-col gap-4">
+      {/* 注意事項 */}
+      <div className="rounded-xl p-4" style={{ backgroundColor: '#FFFFFF', border: '1px solid #E8E0D4' }}>
+        <div className="text-xs font-semibold mb-3" style={{ color: '#A0917B' }}>注意事項</div>
+        <div className="flex flex-col gap-2 text-sm" style={{ color: '#3D3229' }}>
+          <div>📌 每組派 <b>4 人</b>，一次 <b>兩組</b>對抗</div>
+          <div>📌 第 1 人看題目畫圖 → 第 2 人猜 → 第 3 人根據答案畫 → 第 4 人猜最終答案</div>
+          <div>📌 畫圖時<b>不能寫字</b>，不能說話，不能比手勢</div>
+          <div>📌 前兩輪每次 <b>40 秒</b>，最後一輪 <b>60 秒</b></div>
+          <div>📌 每猜對一題得 <b>2 分</b></div>
+        </div>
+      </div>
+
+      {/* 輪次選擇 */}
+      <div className="rounded-xl p-4" style={{ backgroundColor: '#FFFFFF', border: '1px solid #E8E0D4' }}>
+        <div className="text-xs font-semibold mb-3" style={{ color: '#A0917B' }}>輪次</div>
+        <div className="flex gap-2 mb-4">
+          {DRAWING_ROUNDS.map((r, i) => (
+            <button key={i} onClick={() => { setActiveRound(i); setShowTopics(false); stopTimer() }}
+              className="flex-1 py-2 rounded-lg text-sm font-semibold transition-colors"
+              style={{
+                backgroundColor: activeRound === i ? '#3D3229' : '#F7F3EE',
+                color: activeRound === i ? '#F7F3EE' : '#3D3229',
+                border: '1px solid #E8E0D4',
+              }}>
+              第 {i + 1} 輪（{r.label}）
+              <div className="text-xs font-normal mt-0.5" style={{ color: activeRound === i ? '#A0917B' : '#A0917B' }}>
+                {r.time} 秒
+              </div>
+            </button>
+          ))}
+        </div>
+
+        {/* 題目區 */}
+        <div className="rounded-xl p-6 text-center" style={{ backgroundColor: '#F7F3EE', border: '1px solid #E8E0D4' }}>
+          {!showTopics ? (
+            <div>
+              <div className="text-lg font-semibold mb-3" style={{ color: '#3D3229' }}>
+                第 {activeRound + 1} 輪（{round.label}）— {round.time} 秒
+              </div>
+              <button onClick={() => setShowTopics(true)}
+                className="px-6 py-3 rounded-xl font-bold text-base transition-opacity hover:opacity-80"
+                style={{ backgroundColor: '#C4A24E', color: '#FFFFFF' }}>
+                顯示題目
+              </button>
+            </div>
+          ) : (
+            <div>
+              <div className="flex justify-center gap-8 mb-6">
+                {round.topics.map((topic, i) => (
+                  <div key={i} className="rounded-xl px-8 py-4" style={{ backgroundColor: '#FFFFFF', border: '2px solid #E8E0D4' }}>
+                    <div className="text-xs mb-1" style={{ color: '#A0917B' }}>題目 {i + 1}</div>
+                    <div className="text-3xl font-bold" style={{ color: '#3D3229' }}>{topic}</div>
+                  </div>
+                ))}
+              </div>
+
+              {/* 計時器 */}
+              <div className="text-6xl font-bold mb-4" style={{
+                color: timerColor,
+                animation: timer <= 5 && running ? 'pulse 0.5s infinite' : undefined,
+              }}>
+                {running ? timer : round.time}
+              </div>
+              <div className="flex justify-center gap-3">
+                {!running ? (
+                  <button onClick={startTimer}
+                    className="px-6 py-2 rounded-lg font-semibold text-sm"
+                    style={{ backgroundColor: '#3D3229', color: '#F7F3EE' }}>
+                    ▶ 開始計時
+                  </button>
+                ) : (
+                  <button onClick={stopTimer}
+                    className="px-6 py-2 rounded-lg font-semibold text-sm"
+                    style={{ backgroundColor: '#D4725C', color: '#FFFFFF' }}>
+                    ■ 停止
+                  </button>
+                )}
+                <button onClick={() => { stopTimer(); setShowTopics(false) }}
+                  className="px-4 py-2 rounded-lg text-sm"
+                  style={{ backgroundColor: '#F2EDE6', color: '#3D3229' }}>
+                  隱藏題目
+                </button>
+              </div>
+              {timer === 0 && running === false && showTopics && (
+                <div className="mt-3 text-lg font-bold" style={{ color: '#D4725C' }}>⏰ 時間到！</div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   )
 }
