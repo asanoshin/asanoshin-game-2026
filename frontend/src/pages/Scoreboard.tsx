@@ -247,11 +247,8 @@ function WaitingContent({ teams }: { teams: Team[] }) {
               </div>
               <div className="flex flex-wrap gap-2">
                 {members.map((m) => (
-                  <span key={m.name} className="text-lg flex items-center gap-1.5" style={{ color: '#3D3229' }}>
+                  <span key={m.name} className="text-lg" style={{ color: '#3D3229' }}>
                     {m.name}
-                    <span className="text-xs px-2 py-0.5 rounded" style={{ backgroundColor: '#F2EDE6', color: '#A0917B' }}>
-                      {m.role?.replace('人員', '')}
-                    </span>
                   </span>
                 ))}
               </div>

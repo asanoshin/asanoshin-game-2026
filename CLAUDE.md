@@ -11,7 +11,22 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **Frontend**: React 19 + TypeScript + Vite 8 + Tailwind CSS 4 + Framer Motion
 - **Backend**: Python FastAPI
 - **Database**: Supabase (PostgreSQL + Realtime)
-- **Deployment**: Vercel (frontend, SPA rewrites via `vercel.json`)
+- **Deployment**:
+  - **Frontend**: Vercel（手動部署，非 GitHub 連結）
+  - **Backend**: Heroku（用 git subtree push）
+
+## Deployment Commands
+
+```bash
+# Frontend → Vercel（手動部署）
+cd frontend && vercel --prod
+
+# Backend → Heroku（subtree push，只推 backend/ 目錄）
+git push heroku $(git subtree split --prefix backend main):main --force
+
+# 注意：Vercel 未連結 GitHub，每次改前端都要手動 vercel --prod
+# 注意：只有後端有變更時才需要推 Heroku
+```
 
 ## Development Commands
 
@@ -23,6 +38,21 @@ cd frontend && npm run lint     # ESLint
 
 # Backend
 cd backend && uvicorn main:app --reload  # FastAPI dev server (port 8000)
+```
+
+## Supabase 資料重設
+
+```bash
+# 清空答案、分數、抽籤（保留隊伍和題目）
+cd backend && python3 -c "
+import os; os.environ['SUPABASE_URL']='...'; os.environ['SUPABASE_KEY']='...'
+from supabase import create_client
+sb = create_client(os.environ['SUPABASE_URL'], os.environ['SUPABASE_KEY'])
+sb.table('quiz_answers').delete().neq('id', 0).execute()
+sb.table('quiz_event_scores').delete().neq('id', 0).execute()
+sb.table('quiz_guess_who_draws').delete().neq('id', 0).execute()
+sb.table('quiz_game_state').update({'status': 'waiting', 'current_question': 0}).eq('id', 1).execute()
+"
 ```
 
 ## Environment Variables
@@ -53,16 +83,28 @@ Custom hooks (`useGameState`, `useScoreboard`, `useAnswers`) 封裝了 Supabase 
 
 主持人透過 HostDashboard 切換狀態，Scoreboard 頁面即時響應顯示對應內容。
 
+### Team Selection Lock
+
+答題頁面 (`/play`) 採用**雙重鎖定**機制：
+1. **localStorage** (`quiz_selected_team`) — 裝置記住已選的組，重新進入自動跳到答題
+2. **Supabase** (`quiz_event_scores` with `game_name='team_claimed'`) — 跨裝置鎖定，一組只能被一台手機佔用，其他裝置看到已佔的組為灰色不可點
+
+### Quiz Flow
+
+每組**自行推進**題目（非主持人控制）：
+- 選完隊伍後，一次看一題，提交後按「下一題」
+- 全部答完顯示答對數統計
+- 計分板 `quiz_active` 狀態只顯示 QR code + 標題，不顯示題目
+
 ### Frontend Routes
 
 | Route | 用途 | 使用者 |
 |---|---|---|
-| `/` | 首頁 | 所有人 |
-| `/play` | 選擇隊伍 | 玩家（手機） |
-| `/play/:teamId` | 答題介面 | 玩家（手機） |
+| `/` | 首頁（主持人 + 計分板按鈕） | 主持人 |
+| `/play` | 選隊伍 + 答題（合併頁面） | 玩家（手機，透過 QR code 進入） |
 | `/host` | 主持人控制台 | 主持人 |
 | `/scoreboard` | 計分板投影 | 投影幕 |
-| `/guess-who` | 猜猜我是誰抽籤 | 各組代表 |
+| `/guess-who` | 猜猜我是誰抽籤 | 各組代表（透過 QR code 進入） |
 | `/results` | 結果頁 | 所有人 |
 
 ### Backend Routers
@@ -76,14 +118,20 @@ Custom hooks (`useGameState`, `useScoreboard`, `useAnswers`) 封裝了 Supabase 
 
 ### Database Schema
 
-6 張表（皆有 `quiz_` 前綴），定義在 `supabase/seed.sql`：
+7 張表（皆有 `quiz_` 前綴），定義在 `supabase/seed.sql`：
 - `quiz_teams` / `quiz_members` — 4 組隊伍及成員
 - `quiz_questions` — 22 題問答
 - `quiz_answers` — 答案（unique on `team_id, question_id`）
 - `quiz_game_state` — 單列遊戲狀態
-- `quiz_event_scores` — 5 個遊戲 × 4 組積分（unique on `team_id, game_name`）
+- `quiz_event_scores` — 遊戲積分 + team_claimed 鎖定（unique on `team_id, game_name`）
+- `quiz_guess_who_draws` — 猜猜我是誰抽籤結果
 
 Realtime 已啟用於：`quiz_answers`, `quiz_game_state`, `quiz_teams`, `quiz_event_scores`
+
+### QR Codes
+
+- `/play` 答題入口 → `frontend/public/qrcode.svg`（計分板 `quiz_active` 時顯示）
+- `/guess-who` 抽籤入口 → `frontend/public/guess-who/qrcode.svg`（計分板 `guess_who` 時顯示 + 抽籤頁面選組畫面）
 
 ## Design System
 
