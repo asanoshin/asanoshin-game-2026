@@ -91,7 +91,6 @@ export default function HostDashboard() {
   const [teams, setTeams] = useState<Team[]>([])
   const [questions, setQuestions] = useState<Question[]>([])
   const [scores, setScores] = useState<Record<number, Record<string, number>>>({})
-  const [saving, setSaving] = useState(false)
 
   const gameState = useGameState()
   const allAnswers = useAnswers()
@@ -122,33 +121,14 @@ export default function HostDashboard() {
       ...prev,
       [teamId]: { ...(prev[teamId] || {}), [gameKey]: num },
     }))
+    // 即時儲存到 Supabase
+    api.patch('/api/event-scores', {
+      scores: [{ team_id: teamId, game_name: gameKey, score: num }],
+    }).catch(console.error)
   }
 
   const getTotal = (teamId: number) =>
     GAMES.reduce((sum, g) => sum + (scores[teamId]?.[g.key] || 0), 0)
-
-  const handleSaveScores = async () => {
-    setSaving(true)
-    try {
-      const payload: ScoreRow[] = []
-      for (const team of teams) {
-        for (const game of GAMES) {
-          if (game.key === 'quiz') continue
-          payload.push({
-            team_id: team.id,
-            game_name: game.key,
-            score: scores[team.id]?.[game.key] || 0,
-          })
-        }
-      }
-      await api.patch('/api/event-scores', { scores: payload })
-      alert('分數已儲存')
-    } catch (e) {
-      alert('儲存失敗')
-    } finally {
-      setSaving(false)
-    }
-  }
 
   const handlePrevQuestion = async () => {
     const newNum = Math.max(1, currentQuestionNum - 1)
@@ -261,16 +241,6 @@ export default function HostDashboard() {
                   </tr>
                 </tbody>
               </table>
-              <div className="mt-4 flex justify-end">
-                <button
-                  onClick={handleSaveScores}
-                  disabled={saving}
-                  className="px-4 py-2 rounded-lg font-semibold text-sm transition-opacity disabled:opacity-50"
-                  style={{ backgroundColor: '#3D3229', color: '#F7F3EE' }}
-                >
-                  {saving ? '儲存中...' : '儲存分數'}
-                </button>
-              </div>
             </div>
 
             {/* Game Status Control */}
