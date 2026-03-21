@@ -179,7 +179,7 @@ export default function Scoreboard() {
             {status === 'waiting' && <WaitingContent teams={teams} />}
             {status === 'secret_santa' && <GameCard title="小天使小主人" rules={['每個人都有一位神秘的小天使', '小天使在聚餐前已偷偷為你準備禮物', '現在請猜出誰是你的小天使！']} scoring="每猜對 1 人得 1 分（以組為單位加總）" />}
             {status === 'drawing_relay' && <GameCard title="畫圖接龍" rules={['一次兩組對抗，每組派 4 人', '第 1 人看題目畫圖 → 第 2 人猜答案', '第 3 人根據答案再畫 → 第 4 人猜最終答案']} scoring="每猜對一題得 2 分" />}
-            {status === 'quiz_active' && <QuizActiveContent question={currentQuestion} answeredCount={currentAnswers.length} teamCount={teams.length} />}
+            {status === 'quiz_active' && <QuizActiveContent />}
             {status === 'quiz_revealing' && <QuizRevealContent question={currentQuestion} answers={currentAnswers} teams={teams} />}
             {status === 'oh_my_goose' && <GameCard title="我的老天鵝" rules={['分組對抗，一次兩組 PK', '每組派 4 人，一個人套中 3 個鵝就換下一個', '比哪一組最快全部完成！']} scoring="勝者得 5 分 / 敗者得 2 分" />}
             {status === 'guess_who' && <GameCard title="猜猜我是誰" rules={['每組輪流上台表演，其他三組猜是誰', '共三輪，每輪公布答案與即時分數', '猜對得 3 分（每隊最多猜 3 次，最高 9 分）', '若全部猜對，則表演組扣 2 分']} scoring="猜對 3 分 / 全猜對則表演組 -2 分" />}
@@ -299,35 +299,26 @@ function GameCard({ title, rules, scoring }: { title: string; rules: string[]; s
   )
 }
 
-function QuizActiveContent({ question, answeredCount, teamCount }: { question?: Question; answeredCount: number; teamCount: number }) {
+function QuizActiveContent() {
   return (
     <div className="text-center max-w-2xl w-full">
-      <div className="text-sm font-semibold mb-4" style={{ color: '#A0917B' }}>
-        第 {question?.question_number || '-'} 題
-      </div>
-      <motion.div
-        className="rounded-2xl p-8 mb-4"
-        style={{ backgroundColor: '#FFFFFF', border: '2px solid #E8E0D4' }}
-        initial={{ opacity: 0, scale: 0.95 }}
+      <motion.h2
+        className="text-4xl font-bold mb-6"
+        style={{ color: '#3D3229' }}
+        initial={{ opacity: 0, scale: 0.9 }}
         animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.3 }}
+        transition={{ duration: 0.5 }}
       >
-        <p className="text-2xl font-medium leading-relaxed" style={{ color: '#3D3229' }}>
-          {question?.question_text || '等待題目...'}
-        </p>
-      </motion.div>
-      <div className="text-sm mb-6" style={{ color: '#A0917B' }}>
-        已作答：{answeredCount} / {teamCount} 組
-      </div>
-      {/* QR Code */}
+        團隊答題進行中
+      </motion.h2>
       <motion.div
         className="flex flex-col items-center"
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.4, duration: 0.5 }}
+        transition={{ delay: 0.3, duration: 0.5 }}
       >
-        <img src="/qrcode.svg" alt="掃碼答題" style={{ width: '140px', height: '140px' }} />
-        <p className="text-sm mt-2" style={{ color: '#A0917B' }}>
+        <img src="/qrcode.svg" alt="掃碼答題" style={{ width: '180px', height: '180px' }} />
+        <p className="text-base mt-4" style={{ color: '#A0917B' }}>
           掃碼進入答題
         </p>
       </motion.div>
