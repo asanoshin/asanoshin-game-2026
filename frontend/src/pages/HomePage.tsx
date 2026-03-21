@@ -16,14 +16,6 @@ export default function HomePage() {
 
         <div className="flex flex-col gap-4">
           <button
-            onClick={() => navigate('/play')}
-            className="w-full py-5 rounded-xl font-semibold text-lg transition-opacity hover:opacity-80"
-            style={{ backgroundColor: '#3D3229', color: '#F7F3EE' }}
-          >
-            我要答題
-          </button>
-
-          <button
             onClick={() => navigate('/host')}
             className="w-full py-5 rounded-xl font-semibold text-lg transition-opacity hover:opacity-80 border"
             style={{ backgroundColor: '#FFFFFF', color: '#3D3229', borderColor: '#E8E0D4' }}
