@@ -228,19 +228,6 @@ function WaitingContent({ teams }: { teams: Team[] }) {
         即將開始，請各組就位
       </motion.p>
 
-      {/* QR Code */}
-      <motion.div
-        className="flex flex-col items-center mb-10"
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.4, duration: 0.5 }}
-      >
-        <img src="/qrcode.svg" alt="掃碼答題" style={{ width: '160px', height: '160px' }} />
-        <p className="text-base mt-3" style={{ color: '#A0917B' }}>
-          掃碼進入答題
-        </p>
-      </motion.div>
-
       <div className="grid grid-cols-2 gap-5">
         {teams.map((team, idx) => {
           const teamColor = TEAM_COLORS[team.id]?.color || '#3D3229'
@@ -329,9 +316,21 @@ function QuizActiveContent({ question, answeredCount, teamCount }: { question?: 
           {question?.question_text || '等待題目...'}
         </p>
       </motion.div>
-      <div className="text-sm" style={{ color: '#A0917B' }}>
+      <div className="text-sm mb-6" style={{ color: '#A0917B' }}>
         已作答：{answeredCount} / {teamCount} 組
       </div>
+      {/* QR Code */}
+      <motion.div
+        className="flex flex-col items-center"
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.4, duration: 0.5 }}
+      >
+        <img src="/qrcode.svg" alt="掃碼答題" style={{ width: '140px', height: '140px' }} />
+        <p className="text-sm mt-2" style={{ color: '#A0917B' }}>
+          掃碼進入答題
+        </p>
+      </motion.div>
     </div>
   )
 }

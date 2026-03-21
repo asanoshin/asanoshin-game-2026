@@ -39,13 +39,6 @@ export default function HomePage() {
             計分板
           </button>
 
-          <button
-            onClick={() => navigate('/results')}
-            className="w-full py-5 rounded-xl font-semibold text-lg transition-opacity hover:opacity-80 border"
-            style={{ backgroundColor: '#FFFFFF', color: '#3D3229', borderColor: '#E8E0D4' }}
-          >
-            查看結果
-          </button>
         </div>
       </div>
     </div>
