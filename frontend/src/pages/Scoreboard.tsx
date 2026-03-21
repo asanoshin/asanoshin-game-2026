@@ -137,12 +137,17 @@ export default function Scoreboard() {
                   })}
                 </motion.div>
 
-                {/* Team name */}
-                <div
-                  className="text-sm font-semibold px-3 py-1 rounded-full text-center"
-                  style={{ backgroundColor: `${teamColor}22`, color: teamColor }}
-                >
-                  {team.name}
+                {/* Team name + captain */}
+                <div className="text-center">
+                  <div
+                    className="text-sm font-semibold px-3 py-1 rounded-full"
+                    style={{ backgroundColor: `${teamColor}22`, color: teamColor }}
+                  >
+                    {team.name}
+                  </div>
+                  <div className="text-xs mt-1" style={{ color: '#A0917B' }}>
+                    {(team as Team & { quiz_members?: { name: string }[] }).quiz_members?.[0]?.name || ''}
+                  </div>
                 </div>
               </div>
             )
@@ -172,12 +177,12 @@ export default function Scoreboard() {
             transition={{ duration: 0.4 }}
           >
             {status === 'waiting' && <WaitingContent teams={teams} />}
-            {status === 'secret_santa' && <GameCard title="小天使小主人" rules="猜出誰是自己的小天使" scoring="猜對得 1 分" />}
-            {status === 'drawing_relay' && <GameCard title="畫圖接龍" rules="一次派四人，第一人畫 → 第二人猜 → 第三人畫 → 第四人猜" scoring="每猜對一題得 2 分" />}
+            {status === 'secret_santa' && <GameCard title="小天使小主人" rules={['每個人都有一位神秘的小天使', '小天使在聚餐前已偷偷為你準備禮物', '現在請猜出誰是你的小天使！']} scoring="每猜對 1 人得 1 分（以組為單位加總）" />}
+            {status === 'drawing_relay' && <GameCard title="畫圖接龍" rules={['一次兩組對抗，每組派 4 人', '第 1 人看題目畫圖 → 第 2 人猜答案', '第 3 人根據答案再畫 → 第 4 人猜最終答案']} scoring="每猜對一題得 2 分" />}
             {status === 'quiz_active' && <QuizActiveContent question={currentQuestion} answeredCount={currentAnswers.length} teamCount={teams.length} />}
             {status === 'quiz_revealing' && <QuizRevealContent question={currentQuestion} answers={currentAnswers} teams={teams} />}
-            {status === 'oh_my_goose' && <GameCard title="我的老天鵝" rules="分組對抗，套中三個換人，看誰最快" scoring="勝者 5 分 / 敗者 2 分" />}
-            {status === 'guess_who' && <GameCard title="猜猜我是誰" rules="每組輪流表演，其他三組猜，共三輪" scoring="猜對 3 分（最高 9 分），全猜對則表演組扣 2 分" />}
+            {status === 'oh_my_goose' && <GameCard title="我的老天鵝" rules={['分組對抗，一次兩組 PK', '每組派 4 人，一個人套中 3 個鵝就換下一個', '比哪一組最快全部完成！']} scoring="勝者得 5 分 / 敗者得 2 分" />}
+            {status === 'guess_who' && <GameCard title="猜猜我是誰" rules={['每組輪流上台表演，其他三組猜是誰', '共三輪，每輪公布答案與即時分數', '猜對得 3 分（每隊最多猜 3 次，最高 9 分）', '若全部猜對，則表演組扣 2 分']} scoring="猜對 3 分 / 全猜對則表演組 -2 分" />}
             {status === 'awards' && <AwardsContent teams={teams} getTotal={getTotal} />}
           </motion.div>
         </AnimatePresence>
@@ -211,7 +216,7 @@ function WaitingContent({ teams }: { teams: Team[] }) {
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.6 }}
       >
-        晨安晨心 2026 年度團隊活動
+        晨安晨心 2026 春酒
       </motion.h2>
       <motion.p
         className="text-xl mb-10"
@@ -258,10 +263,10 @@ function WaitingContent({ teams }: { teams: Team[] }) {
   )
 }
 
-function GameCard({ title, rules, scoring }: { title: string; rules: string; scoring: string }) {
+function GameCard({ title, rules, scoring }: { title: string; rules: string[]; scoring: string }) {
   return (
     <motion.div
-      className="rounded-2xl p-10 text-center max-w-lg w-full"
+      className="rounded-2xl p-10 text-center max-w-xl w-full"
       style={{ backgroundColor: '#FFFFFF', border: '2px solid #E8E0D4' }}
       initial={{ opacity: 0, scale: 0.95 }}
       animate={{ opacity: 1, scale: 1 }}
@@ -270,12 +275,23 @@ function GameCard({ title, rules, scoring }: { title: string; rules: string; sco
       <h2 className="text-4xl font-bold mb-6" style={{ color: '#3D3229' }}>
         {title}
       </h2>
-      <p className="text-lg mb-4 leading-relaxed" style={{ color: '#3D3229' }}>
-        {rules}
-      </p>
+      <div className="flex flex-col gap-2 mb-6">
+        {rules.map((rule, i) => (
+          <motion.div
+            key={i}
+            className="flex items-start gap-3 text-left px-4"
+            initial={{ opacity: 0, x: -10 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.3 + i * 0.15, duration: 0.3 }}
+          >
+            <span className="text-lg font-bold flex-shrink-0" style={{ color: '#C4A24E' }}>{i + 1}.</span>
+            <span className="text-lg leading-relaxed" style={{ color: '#3D3229' }}>{rule}</span>
+          </motion.div>
+        ))}
+      </div>
       <div
-        className="inline-block px-4 py-2 rounded-full text-sm font-semibold"
-        style={{ backgroundColor: '#F7F3EE', color: '#C4A24E' }}
+        className="inline-block px-5 py-2.5 rounded-full text-base font-semibold"
+        style={{ backgroundColor: '#F7F3EE', color: '#C4A24E', border: '1px solid #E8E0D4' }}
       >
         {scoring}
       </div>

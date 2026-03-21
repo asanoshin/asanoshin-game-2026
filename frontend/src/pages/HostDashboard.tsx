@@ -59,8 +59,35 @@ const GAME_STATUSES = [
   { key: 'awards', label: '頒獎' },
 ]
 
+const SCHEDULE = [
+  { name: '小天使小主人', start: '18:40', end: '19:00', status: 'secret_santa' },
+  { name: '抽獎 1', start: '19:00', end: '19:10', status: null },
+  { name: '畫圖接龍', start: '19:10', end: '19:30', status: 'drawing_relay' },
+  { name: '抽獎 2', start: '19:30', end: '19:40', status: null },
+  { name: '團隊答題', start: '19:40', end: '19:55', status: 'quiz_active' },
+  { name: '我的老天鵝', start: '19:55', end: '20:15', status: 'oh_my_goose' },
+  { name: '抽獎 3', start: '20:15', end: '20:25', status: null },
+  { name: '猜猜我是誰', start: '20:25', end: '20:45', status: 'guess_who' },
+  { name: '頒獎', start: '20:45', end: '20:55', status: 'awards' },
+  { name: '抽獎 4', start: '20:55', end: '21:05', status: null },
+]
+
+function parseTime(t: string): number {
+  const [h, m] = t.split(':').map(Number)
+  return h * 60 + m
+}
+
+function useNow() {
+  const [now, setNow] = useState(new Date())
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 10000)
+    return () => clearInterval(id)
+  }, [])
+  return now
+}
+
 export default function HostDashboard() {
-  const [tab, setTab] = useState<'scores' | 'quiz'>('scores')
+  const [tab, setTab] = useState<'schedule' | 'scores' | 'quiz'>('schedule')
   const [teams, setTeams] = useState<Team[]>([])
   const [questions, setQuestions] = useState<Question[]>([])
   const [scores, setScores] = useState<Record<number, Record<string, number>>>({})
@@ -155,10 +182,10 @@ export default function HostDashboard() {
 
         {/* Tabs */}
         <div className="flex gap-2 mb-6">
-          {(['scores', 'quiz'] as const).map((t) => (
+          {([['schedule', '流程表'], ['scores', '活動積分'], ['quiz', '團隊答題']] as const).map(([t, label]) => (
             <button
               key={t}
-              onClick={() => setTab(t)}
+              onClick={() => setTab(t as 'schedule' | 'scores' | 'quiz')}
               className="px-4 py-2 rounded-lg font-medium text-sm transition-colors"
               style={{
                 backgroundColor: tab === t ? '#3D3229' : '#FFFFFF',
@@ -166,10 +193,13 @@ export default function HostDashboard() {
                 border: '1px solid #E8E0D4',
               }}
             >
-              {t === 'scores' ? '活動積分' : '團隊答題'}
+              {label}
             </button>
           ))}
         </div>
+
+        {/* Tab 0: Schedule */}
+        {tab === 'schedule' && <SchedulePanel gameState={gameState} onSetStatus={handleSetStatus} />}
 
         {/* Tab 1: Event Scores */}
         {tab === 'scores' && (
@@ -186,6 +216,9 @@ export default function HostDashboard() {
                     {teams.map((team) => (
                       <th key={team.id} className="text-center py-2 px-2" style={{ color: TEAM_COLORS[team.id]?.color || '#3D3229' }}>
                         {team.name}
+                        <div className="text-xs font-normal" style={{ color: '#A0917B' }}>
+                          ({team.quiz_members?.[0]?.name || ''})
+                        </div>
                       </th>
                     ))}
                   </tr>
@@ -394,6 +427,67 @@ export default function HostDashboard() {
           </div>
         )}
       </div>
+    </div>
+  )
+}
+
+function SchedulePanel({ gameState, onSetStatus }: { gameState: { current_question: number; status: string } | null; onSetStatus: (s: string) => void }) {
+  const now = useNow()
+  const nowMin = now.getHours() * 60 + now.getMinutes()
+
+  return (
+    <div className="rounded-xl p-4" style={{ backgroundColor: '#FFFFFF', border: '1px solid #E8E0D4' }}>
+      <div className="text-xs font-semibold mb-3" style={{ color: '#A0917B' }}>
+        活動流程（{now.getHours().toString().padStart(2, '0')}:{now.getMinutes().toString().padStart(2, '0')} 更新）
+      </div>
+      <div className="flex flex-col gap-1">
+        {SCHEDULE.map((item, idx) => {
+          const startMin = parseTime(item.start)
+          const endMin = parseTime(item.end)
+          const isCurrent = nowMin >= startMin && nowMin < endMin
+          const isPast = nowMin >= endMin
+          const isWarning = isCurrent && (endMin - nowMin) <= 2
+          const isActive = gameState?.status === item.status
+
+          return (
+            <div
+              key={idx}
+              className="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all"
+              style={{
+                backgroundColor: isCurrent ? (isWarning ? '#FEF2F2' : '#F7F3EE') : 'transparent',
+                border: isCurrent ? `2px solid ${isWarning ? '#D4725C' : '#C4A24E'}` : '2px solid transparent',
+                opacity: isPast ? 0.4 : 1,
+                animation: isWarning ? 'pulse 1.5s infinite' : undefined,
+              }}
+            >
+              <div className="w-16 text-sm font-mono flex-shrink-0" style={{ color: isCurrent ? '#3D3229' : '#A0917B' }}>
+                {item.start}
+              </div>
+              <div className="flex-1 font-medium text-sm" style={{ color: isCurrent ? '#3D3229' : isPast ? '#A0917B' : '#3D3229' }}>
+                {item.name}
+                {isCurrent && <span className="ml-2 text-xs" style={{ color: isWarning ? '#D4725C' : '#C4A24E' }}>● 進行中</span>}
+                {isWarning && <span className="ml-1 text-xs font-bold" style={{ color: '#D4725C' }}>⚠ 即將結束</span>}
+              </div>
+              <div className="text-xs flex-shrink-0" style={{ color: '#A0917B' }}>
+                {endMin - startMin} 分鐘
+              </div>
+              {item.status && (
+                <button
+                  onClick={() => onSetStatus(item.status!)}
+                  className="px-2 py-1 rounded text-xs font-medium flex-shrink-0 transition-opacity hover:opacity-80"
+                  style={{
+                    backgroundColor: isActive ? '#3D3229' : '#F2EDE6',
+                    color: isActive ? '#F7F3EE' : '#A0917B',
+                  }}
+                >
+                  {isActive ? '✓ 已切換' : '切換投影'}
+                </button>
+              )}
+            </div>
+          )
+        })}
+      </div>
+      <style>{`@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }`}</style>
     </div>
   )
 }

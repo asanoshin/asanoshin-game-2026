@@ -11,7 +11,7 @@ export default function HomePage() {
           小組搶答大挑戰
         </h1>
         <p className="text-sm mb-8" style={{ color: '#A0917B' }}>
-          晨安・晨心 ── 2026 年度團隊活動
+          晨安・晨心 ── 2026 春酒
         </p>
 
         <div className="flex flex-col gap-4">
