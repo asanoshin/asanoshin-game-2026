@@ -171,7 +171,7 @@ export default function Scoreboard() {
             exit={{ opacity: 0, y: -20 }}
             transition={{ duration: 0.4 }}
           >
-            {status === 'waiting' && <WaitingContent />}
+            {status === 'waiting' && <WaitingContent teams={teams} />}
             {status === 'secret_santa' && <GameCard title="小天使小主人" rules="猜出誰是自己的小天使" scoring="猜對得 1 分" />}
             {status === 'drawing_relay' && <GameCard title="畫圖接龍" rules="一次派四人，第一人畫 → 第二人猜 → 第三人畫 → 第四人猜" scoring="每猜對一題得 2 分" />}
             {status === 'quiz_active' && <QuizActiveContent question={currentQuestion} answeredCount={currentAnswers.length} teamCount={teams.length} />}
@@ -200,12 +200,13 @@ export default function Scoreboard() {
   )
 }
 
-function WaitingContent() {
+function WaitingContent({ teams }: { teams: Team[] }) {
   return (
-    <div className="text-center">
+    <div className="text-center w-full max-w-4xl">
+      <div className="text-3xl mb-3" style={{ opacity: 0.4 }}>🌿 🍵 🌿</div>
       <motion.h2
-        className="text-5xl font-bold mb-4"
-        style={{ color: '#3D3229' }}
+        className="text-5xl font-bold mb-2"
+        style={{ color: '#3D3229', letterSpacing: '3px' }}
         initial={{ opacity: 0, scale: 0.9 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.6 }}
@@ -213,7 +214,7 @@ function WaitingContent() {
         晨安晨心 2026 年度團隊活動
       </motion.h2>
       <motion.p
-        className="text-xl"
+        className="text-xl mb-10"
         style={{ color: '#A0917B' }}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -221,6 +222,38 @@ function WaitingContent() {
       >
         即將開始，請各組就位
       </motion.p>
+
+      <div className="grid grid-cols-2 gap-5">
+        {teams.map((team, idx) => {
+          const teamColor = TEAM_COLORS[team.id]?.color || '#3D3229'
+          const members = (team as Team & { quiz_members?: { name: string; role: string }[] }).quiz_members || []
+          return (
+            <motion.div
+              key={team.id}
+              className="rounded-2xl p-6 text-left"
+              style={{ backgroundColor: '#FFFFFF', border: `2px solid #E8E0D4` }}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.5 + idx * 0.15, duration: 0.4 }}
+            >
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-3.5 h-3.5 rounded-full" style={{ backgroundColor: teamColor }} />
+                <span className="text-2xl font-bold" style={{ color: teamColor }}>{team.name}</span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {members.map((m) => (
+                  <span key={m.name} className="text-lg flex items-center gap-1.5" style={{ color: '#3D3229' }}>
+                    {m.name}
+                    <span className="text-xs px-2 py-0.5 rounded" style={{ backgroundColor: '#F2EDE6', color: '#A0917B' }}>
+                      {m.role?.replace('人員', '')}
+                    </span>
+                  </span>
+                ))}
+              </div>
+            </motion.div>
+          )
+        })}
+      </div>
     </div>
   )
 }
