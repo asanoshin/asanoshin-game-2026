@@ -75,14 +75,7 @@ export default function GuessWhoDraw() {
   const hasDrawn = (teamId: number) => draws.some((d) => d.team_id === teamId)
 
   const handleSelectTeam = (teamId: number) => {
-    if (hasDrawn(teamId)) {
-      setSelectedTeam(teamId)
-      const existing = draws.find((d) => d.team_id === teamId)!
-      const scenario = SCENARIOS.find((s) => s.key === existing.scenario)!
-      setResult({ scenario, person: existing.person })
-      setPhase('already')
-      return
-    }
+    if (hasDrawn(teamId)) return
     setSelectedTeam(teamId)
     setPhase('ready')
   }
@@ -97,6 +90,7 @@ export default function GuessWhoDraw() {
 
     // Start rolling animation
     setPhase('rolling')
+    const rollingNames = getRollingPeople(selectedTeam)
 
     const rollDuration = 2500
     const rollInterval = 80
@@ -105,7 +99,7 @@ export default function GuessWhoDraw() {
       elapsed += rollInterval
       setRollingText({
         scenario: availScenarios[Math.floor(Math.random() * availScenarios.length)].label,
-        person: availPeople[Math.floor(Math.random() * availPeople.length)].name,
+        person: rollingNames[Math.floor(Math.random() * rollingNames.length)] || '...',
       })
       if (elapsed >= rollDuration) {
         clearInterval(timer)
@@ -145,18 +139,21 @@ export default function GuessWhoDraw() {
           <motion.div key="select" className="text-center w-full max-w-md"
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
             <h1 className="text-3xl font-bold mb-2" style={{ color: '#3D3229' }}>🎭 猜猜我是誰</h1>
-            <p className="text-sm mb-8" style={{ color: '#A0917B' }}>選擇你的組別來抽籤</p>
+            <p className="text-sm mb-4" style={{ color: '#A0917B' }}>選擇你的組別來抽籤</p>
+            <img src="/guess-who/qrcode.svg" alt="掃碼抽籤" className="mx-auto mb-6" style={{ width: '120px', height: '120px' }} />
             <div className="flex flex-col gap-3">
               {teams.map((team) => {
                 const drawn = hasDrawn(team.id)
                 const color = TEAM_COLORS[team.id] || '#3D3229'
                 return (
                   <button key={team.id} onClick={() => handleSelectTeam(team.id)}
-                    className="py-4 rounded-xl font-semibold text-lg transition-opacity hover:opacity-80"
+                    disabled={drawn}
+                    className="py-4 rounded-xl font-semibold text-lg transition-opacity disabled:cursor-not-allowed"
                     style={{
                       backgroundColor: drawn ? '#F2EDE6' : '#FFFFFF',
                       color: drawn ? '#A0917B' : color,
                       border: `2px solid ${drawn ? '#E8E0D4' : color}`,
+                      opacity: drawn ? 0.5 : 1,
                     }}>
                     {team.name} {drawn ? '（已抽）' : ''}
                   </button>

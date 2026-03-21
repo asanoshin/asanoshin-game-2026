@@ -1,6 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import { api } from '../lib/api'
 import { useAnswers } from '../hooks/useAnswers'
+import { supabase } from '../lib/supabase'
+
+const STORAGE_KEY = 'quiz_selected_team'
 
 interface QuizMember {
   id: number
@@ -41,7 +44,11 @@ const STATUS_COLORS = {
 
 export default function PlayerSelectTeam() {
   const [teams, setTeams] = useState<Team[]>([])
-  const [selectedTeamId, setSelectedTeamId] = useState<number | null>(null)
+  const [selectedTeamId, setSelectedTeamId] = useState<number | null>(() => {
+    const saved = localStorage.getItem(STORAGE_KEY)
+    return saved ? parseInt(saved) : null
+  })
+  const [claimedTeams, setClaimedTeams] = useState<Set<number>>(new Set())
   const [questions, setQuestions] = useState<Question[]>([])
   const [currentIndex, setCurrentIndex] = useState(0)
   const [inputText, setInputText] = useState('')
@@ -51,7 +58,21 @@ export default function PlayerSelectTeam() {
 
   const answers = useAnswers(selectedTeamId ?? undefined)
 
-  // Load teams
+  const selectTeam = useCallback(async (teamId: number) => {
+    // Claim the team in Supabase
+    const { error: claimError } = await supabase.from('quiz_event_scores').upsert(
+      { team_id: teamId, game_name: 'team_claimed', score: 1 },
+      { onConflict: 'team_id,game_name' }
+    )
+    if (claimError) {
+      console.error('Claim failed:', claimError)
+      return
+    }
+    setSelectedTeamId(teamId)
+    localStorage.setItem(STORAGE_KEY, String(teamId))
+  }, [])
+
+  // Load teams + check which teams are claimed
   useEffect(() => {
     api.get<Team[]>('/api/teams')
       .then((data) => {
@@ -62,6 +83,37 @@ export default function PlayerSelectTeam() {
         setError('無法載入隊伍資訊')
         setLoading(false)
       })
+
+    // Check which teams are already claimed
+    supabase.from('quiz_event_scores')
+      .select('team_id')
+      .eq('game_name', 'team_claimed')
+      .then(({ data }) => {
+        if (data) {
+          setClaimedTeams(new Set(data.map((d: { team_id: number }) => d.team_id)))
+        }
+      })
+
+    // Realtime: update claimed teams when others claim
+    const channel = supabase
+      .channel('team_claims')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'quiz_event_scores' },
+        () => {
+          supabase.from('quiz_event_scores')
+            .select('team_id')
+            .eq('game_name', 'team_claimed')
+            .then(({ data }) => {
+              if (data) {
+                setClaimedTeams(new Set(data.map((d: { team_id: number }) => d.team_id)))
+              }
+            })
+        }
+      )
+      .subscribe()
+
+    return () => { supabase.removeChannel(channel) }
   }, [])
 
   // Load questions when team is selected
@@ -164,12 +216,19 @@ export default function PlayerSelectTeam() {
           <div className="grid grid-cols-2 gap-4">
             {teams.map((team) => {
               const color = TEAM_COLORS[team.id]?.color || '#3D3229'
+              const myTeam = localStorage.getItem(STORAGE_KEY)
+              const claimed = claimedTeams.has(team.id) && String(team.id) !== myTeam
               return (
                 <button
                   key={team.id}
-                  onClick={() => setSelectedTeamId(team.id)}
-                  className="p-4 rounded-xl text-left transition-transform hover:scale-105"
-                  style={{ backgroundColor: '#FFFFFF', border: `2px solid ${color}` }}
+                  onClick={() => selectTeam(team.id)}
+                  disabled={claimed}
+                  className="p-4 rounded-xl text-left transition-transform disabled:cursor-not-allowed"
+                  style={{
+                    backgroundColor: claimed ? '#F2EDE6' : '#FFFFFF',
+                    border: `2px solid ${claimed ? '#E8E0D4' : color}`,
+                    opacity: claimed ? 0.5 : 1,
+                  }}
                 >
                   <div
                     className="w-3 h-3 rounded-full mb-2"
@@ -208,21 +267,12 @@ export default function PlayerSelectTeam() {
       <div className="max-w-sm w-full mx-auto flex flex-col flex-1 px-4 py-6">
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-2">
-            <span
-              className="px-3 py-1 rounded-full text-sm font-semibold"
-              style={{ backgroundColor: teamColor, color: '#FFFFFF' }}
-            >
-              {selectedTeam?.name}
-            </span>
-            <button
-              onClick={() => { setSelectedTeamId(null); setCurrentIndex(0); setInputText('') }}
-              className="text-xs underline"
-              style={{ color: '#A0917B' }}
-            >
-              換隊伍
-            </button>
-          </div>
+          <span
+            className="px-3 py-1 rounded-full text-sm font-semibold"
+            style={{ backgroundColor: teamColor, color: '#FFFFFF' }}
+          >
+            {selectedTeam?.name}
+          </span>
           <span className="text-sm" style={{ color: '#A0917B' }}>
             {currentIndex + 1} / {sortedQuestions.length}
           </span>
